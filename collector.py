@@ -74,14 +74,14 @@ def is_card_expired(month, year):
 
 def obfuscate_card_number(original):
     """
-    Takes original 16-digit card, keeps first 12 digits,
-    generates a random valid Luhn-compliant ending.
+    Takes original card (15-digit Amex or 16-digit Visa/MC), keeps prefix,
+    generates a random valid Luhn-compliant ending preserving card length.
     """
     if len(original) < 13: return original
-    base = original[:12]
+    prefix = original[:-4]
     mid = "".join([str(random.randint(0, 9)) for _ in range(3)])
-    prefix = base + mid
-    digits = [int(d) for d in prefix]
+    candidate = prefix + mid
+    digits = [int(d) for d in candidate]
     checksum = 0
     reverse_digits = digits[::-1]
     for i, d in enumerate(reverse_digits):
@@ -90,7 +90,7 @@ def obfuscate_card_number(original):
             if d > 9: d -= 9
         checksum += d
     check_digit = (10 - (checksum % 10)) % 10
-    return prefix + str(check_digit)
+    return candidate + str(check_digit)
 
 def is_night_mode():
     current_hour = datetime.now().hour
@@ -153,8 +153,8 @@ async def collect_ghost_mode():
                         if len(groups) >= 3:
                             card_num = groups[0].strip()
                             
-                            # 1. NETWORK FILTER: Visa (4) or Mastercard (5) only
-                            if not card_num.startswith(('4', '5')): continue
+                            # 1. NETWORK FILTER: Visa (4), Mastercard (5), Amex (34, 37), or Discover (6)
+                            if not (card_num.startswith(('4', '5', '6')) or card_num.startswith(('34', '37'))): continue
                             
                             # 2. VALIDATION: Original must be valid
                             if not is_luhn_valid(card_num): continue
@@ -172,12 +172,14 @@ async def collect_ghost_mode():
                             year = groups[2].strip()
                             formatted_year = year if len(year) == 4 else "20" + year
                             
-                            # 6. CVV STANDARDIZATION: Exactly 3 digits
+                            # 6. CVV STANDARDIZATION: 4 digits for Amex, 3 digits for Visa/Mastercard
                             original_cvv = groups[3].strip() if len(groups) > 3 and groups[3] else ""
-                            if len(original_cvv) == 3:
+                            is_amex = card_num.startswith(('34', '37')) or len(card_num) == 15
+                            expected_cvv_len = 4 if is_amex else 3
+                            if len(original_cvv) in (3, 4):
                                 cvv = original_cvv
                             else:
-                                cvv = "".join([str(random.randint(0, 9)) for _ in range(3)])
+                                cvv = "".join([str(random.randint(0, 9)) for _ in range(expected_cvv_len)])
                             
                             # Reconstruct sanitized vector
                             sanitized_card = f"{obfuscated_num}|{formatted_month}|{formatted_year}|{cvv}"
@@ -225,9 +227,6 @@ async def collect_ghost_mode():
     
     print("Mission Phase Complete. Final Results Stored.")
     await client.disconnect()
-
-if __name__ == '__main__':
-    asyncio.run(collect_ghost_mode())
 
 if __name__ == '__main__':
     asyncio.run(collect_ghost_mode())

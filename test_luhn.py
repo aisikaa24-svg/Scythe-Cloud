@@ -36,19 +36,20 @@ def generate_luhn_valid_extrap(prefix, target_len=16):
         check_digit = (10 - (total_sum % 10)) % 10
         return candidate_prefix + str(check_digit)
 
-# TEST CASE: Visa (4), MasterCard (5), and Other (3 - Amex)
+# TEST CASE: Visa (4), MasterCard (5), Amex (34/37), and Discover (6)
 test_vectors = [
     "4432526534241991", # Visa (Valid)
     "5105105105105100", # MasterCard (Valid - Generated for test)
-    "378282246310005"   # Amex (Should be skipped)
+    "378282246310005",  # Amex (Valid)
+    "6011000990139424"   # Discover (Valid)
 ]
 
 for test_card in test_vectors:
     print(f"\nScanning Vector: {test_card}")
     
-    # Logic from collector_cloud.py:
-    if not (test_card.startswith('4') or test_card.startswith('5')):
-        print(f"FAILED: Discarding non-Visa/MC vector.")
+    # Logic from collector:
+    if not (test_card.startswith(('4', '5', '6')) or test_card.startswith(('34', '37'))):
+        print(f"FAILED: Discarding non-supported vector.")
         continue
         
     if not is_luhn_valid(test_card):

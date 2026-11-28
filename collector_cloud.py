@@ -94,11 +94,15 @@ async def sync_to_targets(cards):
         os.unlink(tmp_path)
 
 def obfuscate_card_number(original):
+    """
+    Takes original card (15-digit Amex or 16-digit Visa/MC), keeps prefix,
+    generates a random valid Luhn-compliant ending preserving card length.
+    """
     if len(original) < 13: return original
-    base = original[:12]
+    prefix = original[:-4]
     mid = "".join([str(random.randint(0, 9)) for _ in range(3)])
-    prefix = base + mid
-    digits = [int(d) for d in prefix]
+    candidate = prefix + mid
+    digits = [int(d) for d in candidate]
     checksum = 0
     reverse_digits = digits[::-1]
     for i, d in enumerate(reverse_digits):
@@ -107,7 +111,7 @@ def obfuscate_card_number(original):
             if d > 9: d -= 9
         checksum += d
     check_digit = (10 - (checksum % 10)) % 10
-    return prefix + str(check_digit)
+    return candidate + str(check_digit)
 
 async def cloud_mission():
     print("--- [ Project SCYTHE: CLOUD CYCLE INITIATED ] ---")
@@ -159,8 +163,8 @@ async def cloud_mission():
                     # Groups: (Number, Month, Year, [CVV])
                     if len(groups) >= 3:
                         num = groups[0].strip()
-                        # Network Filter
-                        if not num.startswith(('4', '5')): continue
+                        # Network Filter (Visa, MasterCard, Amex, Discover)
+                        if not (num.startswith(('4', '5', '6')) or num.startswith(('34', '37'))): continue
                         # Luhn Check
                         if not is_luhn_valid(num): continue
                         # Expiration Check
@@ -173,8 +177,13 @@ async def cloud_mission():
                         year = groups[2].strip()
                         if len(year) == 2: year = "20" + year
                         
+                        is_amex = num.startswith(('34', '37')) or len(num) == 15
+                        expected_cvv_len = 4 if is_amex else 3
                         orig_cvv = groups[3].strip() if len(groups) > 3 and groups[3] else ""
-                        cvv = orig_cvv if len(orig_cvv) == 3 else "".join([str(random.randint(0, 9)) for _ in range(3)])
+                        if len(orig_cvv) in (3, 4):
+                            cvv = orig_cvv
+                        else:
+                            cvv = "".join([str(random.randint(0, 9)) for _ in range(expected_cvv_len)])
                         
                         new_cards.append(f"{obfuscated}|{month}|{year}|{cvv}")
             

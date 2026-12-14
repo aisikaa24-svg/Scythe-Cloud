@@ -8,9 +8,6 @@ function getControlKeyboard(isPaused: boolean) {
         isPaused
           ? { text: '▶️ تشغيل (Resume)', callback_data: 'resume_scraper' }
           : { text: '⏸️ إيقاف مؤقت (Pause)', callback_data: 'pause_scraper' }
-      ],
-      [
-        { text: '🚀 تشغيل دورة الآن', callback_data: 'run_now' }
       ]
     ]
   };

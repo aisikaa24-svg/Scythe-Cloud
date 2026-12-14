@@ -117,6 +117,16 @@ def obfuscate_card_number(original):
 async def cloud_mission():
     print("--- [ Project SCYTHE: CLOUD CYCLE INITIATED ] ---")
     
+    # Check if scraper is paused in Supabase
+    try:
+        sb_check: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
+        res = sb_check.table("system_settings").select("value").eq("key", "scraper_paused").single().execute()
+        if res.data and res.data.get("value") == "true":
+            print("⏸️ Scraper is PAUSED via Bot. Exiting mission.")
+            return
+    except Exception:
+        pass # Default to running if key doesn't exist yet
+
     # --- HUMAN SIMULATION PROTOCOL (SHÎ”DÃ˜W HUM-SIM) ---
     # Randomized Start Jitter (1-10 minutes) to avoid fixed patterns
     jitter = random.randint(60, 600)

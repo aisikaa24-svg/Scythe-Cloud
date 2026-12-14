@@ -25,6 +25,7 @@ SUPABASE_KEY = os.getenv('SUPABASE_SECRET_KEY')
 
 # Stealth Params
 BATCH_CHAT_LIMIT = random.randint(4, 8)
+BATCH_CHAT_LIMIT = random.randint(15, 22)
 MESSAGE_PROCESS_LIMIT = 500 # Optimized for high-volume unread catch-up
 MIN_DELAY = 10.0
 MAX_DELAY = 30.0
@@ -200,6 +201,7 @@ async def cloud_mission():
         # Inter-target delay (SHÎ”DÃ˜W Adaptive Stealth)
         # Simulation: Moving from one channel to another after "reading"
         wait = random.uniform(45, 120) # 0.75 to 2 mins
+        wait = random.uniform(15, 35) # 15 to 35 seconds
         print(f"  > Mission Synchronized. Transitioning targets in {int(wait)}s...")
         await asyncio.sleep(wait)
 
